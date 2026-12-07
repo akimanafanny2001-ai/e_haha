@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Payment receipt - e_haha{% endblock %}
+{% block content %}
+<div class="container" style="padding:48px 20px;max-width:760px">
+  <article class="order-card">
+    <h1 style="font-size:30px;font-weight:800;margin-bottom:8px">Payment receipt</h1>
+    <p style="color:var(--muted);margin-bottom:20px">Payment has been verified by e_haha.</p>
+    <p><b>Order:</b> #{{ payment.order_id }}</p>
+    <p><b>Customer:</b> {{ payment.order.full_name }}</p>
+    <p><b>Paid on:</b> {{ payment.paid_at|date:"M d, Y | H:i" }}</p>
+    <p><b>Method:</b> {{ payment.get_method_display }}</p>
+    <p><b>Amount:</b> RWF{{ payment.amount }}</p>
+    <p><b>Payment reference:</b> {{ payment.reference }}</p>
+    {% if payment.provider_transaction_id %}<p><b>Provider transaction:</b> {{ payment.provider_transaction_id }}</p>{% endif %}
+    <button class="btn btn-primary" type="button" onclick="window.print()" style="margin-top:20px">Print receipt</button>
+    <a href="{% url 'shop:order_detail' payment.order_id %}" class="btn btn-outline" style="margin-top:20px">Back to order</a>
+  </article>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Payment status - e_haha{% endblock %}
+{% block content %}
+<div class="container" style="padding:64px 20px;max-width:760px">
+  <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:32px">
+    <h1 style="font-size:30px;font-weight:800;margin-bottom:16px">Payment for order #{{ payment.order_id }}</h1>
+    <p><b>Method:</b> {{ payment.get_method_display }}{% if payment_demo_mode %} (Demo){% elif payment_sandbox_mode %} (Sandbox){% endif %}</p>
+    <p><b>Amount:</b> RWF{{ payment.amount }}</p>
+    {% if payment.mobile_number %}<p><b>Mobile number:</b> {{ payment.mobile_number }}</p>{% endif %}
+    {% if payment.provider_transaction_id %}<p><b>Transaction reference:</b> {{ payment.provider_transaction_id }}</p>{% endif %}
+    <p><b>Status:</b> <span class="status status-{{ payment.status }}">{{ payment.get_status_display }}</span></p>
+    {% if payment.method == 'cash_on_delivery' and payment.status == 'pending' %}
+      <p style="color:var(--muted);margin-top:16px">Pay the delivery staff in cash when your order arrives.</p>
+    {% elif payment.method == 'bank_transfer' and payment.status == 'pending_verification' %}
+      <p style="color:var(--muted);margin-top:16px">Your transfer reference is <b>{{ payment.bank_transfer_reference }}</b>. Payment remains pending until an administrator verifies it against the bank statement.</p>
+      {% if payment_settings %}
+        <div class="payment-instructions">
+          <h3>Bank account</h3>
+          <p><b>Bank:</b> {{ payment_settings.bank_name }}</p>
+          <p><b>Account name:</b> {{ payment_settings.bank_account_name }}</p>
+          <p><b>Account number:</b> {{ payment_settings.bank_account_number }}</p>
+          {% if payment_settings.bank_branch %}<p><b>Branch:</b> {{ payment_settings.bank_branch }}</p>{% endif %}
+          {% if payment_settings.bank_instructions %}<p>{{ payment_settings.bank_instructions }}</p>{% endif %}
+        </div>
+      {% endif %}
+      <p class="help">A screenshot by itself does not confirm a transfer.</p>
+    {% elif payment.method == 'cash_on_delivery' and payment.status == 'paid' %}
+      <p style="color:var(--muted);margin-top:16px">Payment was received and confirmed by an administrator.</p>
+    {% elif payment.status == 'pending' or payment.status == 'processing' %}
+      {% if not payment_demo_mode %}
+        <p class="payment-waiting"><span class="payment-spinner" aria-hidden="true"></span>Payment is processing. Approve the request on your phone if prompted.</p>
+      {% endif %}
+      <form id="payment-status-form" method="post" style="margin-top:20px">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit" name="action" value="check_status">Check payment status</button>
+      </form>
+    {% elif payment.status == 'paid' %}
+      {% if not payment_demo_mode %}
+        <p style="color:var(--muted);margin-top:16px">Your payment has been verified.</p>
+      {% endif %}
+      <a href="{% url 'shop:payment_receipt' payment.reference %}" class="btn btn-primary" style="margin-top:20px">View payment receipt</a>
+    {% elif payment.status == 'refunded' %}
+      <p style="color:var(--muted);margin-top:16px">This payment has been marked as refunded.</p>
+    {% else %}
+      <p style="color:var(--danger);margin-top:16px">Payment was not completed. The reserved stock has been released.</p>
+      {% if payment.status == 'failed' %}
+        <form method="post" action="{% url 'shop:retry_failed_payment' payment.reference %}" style="margin-top:20px">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline">Retry this order</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+<script>
+  var statusForm = document.getElementById('payment-status-form');
+  if (statusForm) {
+    statusForm.addEventListener('submit', function () {
+      var button = statusForm.querySelector('button');
+      button.disabled = true;
+      button.innerHTML = '<span class="payment-spinner" aria-hidden="true"></span>Checking securely...';
+    });
+  }
+</script>
+{% endblock %}

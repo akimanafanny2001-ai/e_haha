@@ -11,6 +11,13 @@
     <span class="product-cat">{{ product.category.name }}</span>
     <a href="{{ product.get_absolute_url }}" class="product-name">{{ product.name }}</a>
     <div class="product-price"><b>frw{{ product.price }}</b><small>/ {{ product.unit }}</small></div>
+    {% if product.stock_status == 'out_of_stock' %}
+      <p class="stock-alert stock-alert-out" role="status">Out of stock</p>
+    {% elif product.stock_status == 'low_stock' %}
+      <p class="stock-alert stock-alert-low" role="status">Low stock: only {{ product.stock }} {{ product.unit }} left</p>
+    {% else %}
+      <p class="stock-availability">Available stock: {{ product.stock }} {{ product.unit }}</p>
+    {% endif %}
     {% if product.stock > 0 %}
     <form method="post" action="{% url 'shop:add_to_cart' product.id %}">
       {% csrf_token %}

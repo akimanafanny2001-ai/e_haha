@@ -15,6 +15,11 @@ urlpatterns = [
     path('cart/remove/<int:product_id>/', views.remove_from_cart, name='remove_from_cart'),
 
     path('checkout/', views.checkout, name='checkout'),
+    path('payment/<uuid:payment_id>/retry/', views.retry_failed_payment, name='retry_failed_payment'),
+    path('payment/<uuid:payment_id>/', views.payment_status, name='payment_status'),
+    path('payment/<uuid:payment_id>/receipt/', views.payment_receipt, name='payment_receipt'),
+    path('payment/webhook/<str:provider>/', views.payment_webhook, name='payment_webhook'),
+    path('my-payments/', views.my_payments, name='my_payments'),
     path('order/success/<int:order_id>/', views.order_success, name='order_success'),
     path('my-orders/', views.my_orders, name='my_orders'),
     path('order/<int:order_id>/', views.order_detail, name='order_detail'),

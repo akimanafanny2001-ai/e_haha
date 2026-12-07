@@ -4,17 +4,128 @@
 <div class="container cart-layout">
   <section>
     <h1 style="font-size:30px;font-weight:800;margin-bottom:24px">Checkout</h1>
-    <form method="post" style="background:#fff;padding:24px;border-radius:var(--radius);border:1px solid var(--border)">
-      {% csrf_token %}
-      {% for field in form %}
+    {% if editing %}
+      <form id="checkout-payment-form" method="post" style="background:#fff;padding:24px;border-radius:var(--radius);border:1px solid var(--border)">
+        {% csrf_token %}
+        <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+        <h2 style="font-size:21px;margin-bottom:8px">Delivery details</h2>
+        {% if not has_complete_profile %}
+          <p style="color:var(--muted);margin-bottom:20px">Complete these details to place your order.</p>
+        {% endif %}
+        {% for field in form %}
+          <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+        {% endfor %}
         <div class="form-group">
-          <label>{{ field.label }}</label>
-          {{ field }}
-          {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          <label>{{ payment_form.method.label }}</label>
+          <div class="payment-options" role="radiogroup" aria-label="Payment method">
+            {% for choice in payment_form.method %}
+              <label class="payment-method-card">
+                {{ choice.tag }}
+                <span class="payment-method-icon">
+                  {% if choice.data.value == 'cash_on_delivery' %}<i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i>
+                  {% elif choice.data.value == 'bank_transfer' %}<i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+                  {% else %}<i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>{% endif %}
+                </span>
+                <span>{{ choice.choice_label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          {% if payment_form.method.errors %}<ul class="errorlist">{% for e in payment_form.method.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
         </div>
-      {% endfor %}
-      <button class="btn btn-primary" style="width:100%;justify-content:center">Place order</button>
-    </form>
+        <div class="form-group payment-extra" data-payment-extra="mobile" hidden>
+          <label for="{{ payment_form.mobile_number.id_for_label }}">{{ payment_form.mobile_number.label }}</label>
+          {{ payment_form.mobile_number }}
+          {% if payment_form.mobile_number.errors %}<ul class="errorlist">{% for e in payment_form.mobile_number.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          <div class="help">Never enter your mobile-money PIN on this website.</div>
+        </div>
+        <div class="payment-extra" data-payment-extra="bank_transfer" hidden>
+          {% if payment_settings %}
+            <div class="payment-instructions">
+              <h3>Bank transfer details</h3>
+              <p><b>Bank:</b> {{ payment_settings.bank_name }}</p>
+              <p><b>Account name:</b> {{ payment_settings.bank_account_name }}</p>
+              <p><b>Account number:</b> {{ payment_settings.bank_account_number }}</p>
+              {% if payment_settings.bank_branch %}<p><b>Branch:</b> {{ payment_settings.bank_branch }}</p>{% endif %}
+              {% if payment_settings.bank_instructions %}<p>{{ payment_settings.bank_instructions }}</p>{% endif %}
+              <p>Transfer the displayed order total. An administrator will verify the transaction against the bank statement.</p>
+            </div>
+          {% endif %}
+          <div class="form-group">
+            <label for="{{ payment_form.bank_transfer_reference.id_for_label }}">{{ payment_form.bank_transfer_reference.label }}</label>
+            {{ payment_form.bank_transfer_reference }}
+            {% if payment_form.bank_transfer_reference.errors %}<ul class="errorlist">{% for e in payment_form.bank_transfer_reference.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+        </div>
+        <button class="btn btn-primary" name="action" value="save_and_continue" style="width:100%;justify-content:center">Save changes and continue</button>
+        {% if has_complete_profile %}
+          <a href="{% url 'shop:checkout' %}" class="btn btn-outline" style="width:100%;justify-content:center;margin-top:12px">Cancel editing</a>
+        {% endif %}
+      </form>
+    {% else %}
+      <div style="background:#fff;padding:24px;border-radius:var(--radius);border:1px solid var(--border)">
+        <h2 style="font-size:21px;margin-bottom:16px">Delivery details</h2>
+        <p><b>Full name:</b> {{ delivery_details.full_name }}</p>
+        <p><b>Email:</b> {{ delivery_details.email }}</p>
+        <p><b>Phone:</b> {{ delivery_details.phone }}</p>
+        <p><b>District:</b> {{ delivery_details.district }}</p>
+        <p><b>Sector:</b> {{ delivery_details.sector }}</p>
+        <p><b>Cell:</b> {{ delivery_details.cell }}</p>
+        <p><b>Village:</b> {{ delivery_details.village }}</p>
+        <p><b>Detailed address:</b> {{ delivery_details.address }}</p>
+        <p style="font-weight:700;margin:20px 0 12px">Would you like to edit your delivery details?</p>
+        <form id="checkout-payment-form" method="post" style="display:flex;flex-wrap:wrap;gap:12px">
+          {% csrf_token %}
+          <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+          <div class="form-group" style="flex-basis:100%">
+            <label>{{ payment_form.method.label }}</label>
+            <div class="payment-options" role="radiogroup" aria-label="Payment method">
+              {% for choice in payment_form.method %}
+                <label class="payment-method-card">
+                  {{ choice.tag }}
+                  <span class="payment-method-icon">
+                    {% if choice.data.value == 'cash_on_delivery' %}<i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i>
+                    {% elif choice.data.value == 'bank_transfer' %}<i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+                    {% else %}<i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>{% endif %}
+                  </span>
+                  <span>{{ choice.choice_label }}</span>
+                </label>
+              {% endfor %}
+            </div>
+            {% if payment_form.method.errors %}<ul class="errorlist">{% for e in payment_form.method.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <div class="form-group payment-extra" data-payment-extra="mobile" style="flex-basis:100%" hidden>
+            <label for="{{ payment_form.mobile_number.id_for_label }}">{{ payment_form.mobile_number.label }}</label>
+            {{ payment_form.mobile_number }}
+            {% if payment_form.mobile_number.errors %}<ul class="errorlist">{% for e in payment_form.mobile_number.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            <div class="help">Never enter your mobile-money PIN on this website.</div>
+          </div>
+          <div class="payment-extra" data-payment-extra="bank_transfer" style="flex-basis:100%" hidden>
+            {% if payment_settings %}
+              <div class="payment-instructions">
+                <h3>Bank transfer details</h3>
+                <p><b>Bank:</b> {{ payment_settings.bank_name }}</p>
+                <p><b>Account name:</b> {{ payment_settings.bank_account_name }}</p>
+                <p><b>Account number:</b> {{ payment_settings.bank_account_number }}</p>
+                {% if payment_settings.bank_branch %}<p><b>Branch:</b> {{ payment_settings.bank_branch }}</p>{% endif %}
+                {% if payment_settings.bank_instructions %}<p>{{ payment_settings.bank_instructions }}</p>{% endif %}
+                <p>Transfer the displayed order total. An administrator will verify the transaction against the bank statement.</p>
+              </div>
+            {% endif %}
+            <div class="form-group">
+              <label for="{{ payment_form.bank_transfer_reference.id_for_label }}">{{ payment_form.bank_transfer_reference.label }}</label>
+              {{ payment_form.bank_transfer_reference }}
+              {% if payment_form.bank_transfer_reference.errors %}<ul class="errorlist">{% for e in payment_form.bank_transfer_reference.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+          </div>
+          <button class="btn btn-outline" name="action" value="edit_details">YES, EDIT DETAILS</button>
+          <button class="btn btn-primary" name="action" value="continue">NO, CONTINUE TO PAYMENT</button>
+        </form>
+      </div>
+    {% endif %}
   </section>
 
   <aside class="summary">
@@ -22,7 +133,38 @@
     {% for it in items %}
       <div class="summary-row"><span>{{ it.product.name }} x {{ it.qty }}</span><span>RWF{{ it.subtotal }}</span></div>
     {% endfor %}
+    <div class="summary-row"><span>Items subtotal</span><span>RWF{{ subtotal }}</span></div>
+    <div class="summary-row"><span>Delivery</span><span>RWF{{ delivery_fee }}</span></div>
     <div class="summary-total"><span>Total</span><span>RWF{{ total }}</span></div>
   </aside>
 </div>
+<script>
+  document.querySelectorAll('input[name="method"]').forEach(function (input) {
+    input.addEventListener('change', updatePaymentFields);
+  });
+  function updatePaymentFields() {
+    var selected = document.querySelector('input[name="method"]:checked');
+    var method = selected ? selected.value : '';
+    document.querySelectorAll('[data-payment-extra]').forEach(function (element) {
+      var isVisible = element.dataset.paymentExtra === 'mobile'
+        ? method === 'mtn_momo' || method === 'airtel_money'
+        : method === 'bank_transfer';
+      element.hidden = !isVisible;
+    });
+  }
+  updatePaymentFields();
+  document.getElementById('checkout-payment-form').addEventListener('submit', function (event) {
+    if (this.dataset.submitting === 'true') {
+      event.preventDefault();
+      return;
+    }
+    if (event.submitter && event.submitter.value === 'edit_details') {
+      return;
+    }
+    this.dataset.submitting = 'true';
+    if (event.submitter) {
+      event.submitter.innerHTML = '<span class="payment-spinner" aria-hidden="true"></span>Submitting securely...';
+    }
+  });
+</script>
 {% endblock %}

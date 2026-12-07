@@ -10,13 +10,37 @@
     {% for it in order.items.all %}
       <div class="summary-row"><span>{{ it.product_name }} x {{ it.quantity }}</span><span>RWF{{ it.get_total }}</span></div>
     {% endfor %}
+    <div class="summary-row"><span>Delivery</span><span>RWF{{ order.delivery_fee }}</span></div>
     <div class="summary-total"><span>Total</span><span>RWF{{ order.total_price }}</span></div>
   </div>
   <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-top:16px">
     <h3 style="margin-bottom:12px">Delivery details</h3>
     <p><b>Name:</b> {{ order.full_name }}</p>
+    <p><b>Email:</b> {{ order.email }}</p>
     <p><b>Phone:</b> {{ order.phone }}</p>
-    <p><b>Address:</b> {{ order.address }}, {{ order.city }}</p>
+    <p><b>District:</b> {{ order.district|default:order.city }}</p>
+    <p><b>Sector:</b> {{ order.sector }}</p>
+    <p><b>Cell:</b> {{ order.cell }}</p>
+    <p><b>Village:</b> {{ order.village }}</p>
+    <p><b>Detailed address:</b> {{ order.address }}</p>
+    {% if payment %}
+      <p><b>Payment method:</b> {{ payment.get_method_display }}</p>
+      <p><b>Payment status:</b> {{ payment.get_status_display }}</p>
+      <p><b>Transaction reference:</b> {{ payment.reference }}</p>
+      {% if payment.bank_transfer_reference %}<p><b>Bank transfer reference:</b> {{ payment.bank_transfer_reference }}</p>{% endif %}
+      {% if payment.status == 'pending' or payment.status == 'processing' or payment.status == 'pending_verification' %}
+        <a href="{% url 'shop:payment_status' payment.reference %}" class="btn btn-outline" style="margin-top:12px">Check payment status</a>
+      {% endif %}
+      {% if payment.status == 'paid' %}
+        <a href="{% url 'shop:payment_receipt' payment.reference %}" class="btn btn-outline" style="margin-top:12px">View receipt</a>
+      {% endif %}
+      <h4 style="margin-top:20px">Payment history</h4>
+      {% for entry in payment.status_history.all %}
+        <p>{{ entry.created_at|date:"M d, Y H:i" }} — {{ entry.get_new_status_display|default:entry.new_status }}{% if entry.note %}: {{ entry.note }}{% endif %}</p>
+      {% empty %}
+        <p>No status history is available.</p>
+      {% endfor %}
+    {% endif %}
   </div>
 </div>
 {% endblock %}

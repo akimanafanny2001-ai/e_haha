@@ -27,6 +27,7 @@
             <a href="{% url 'shop:product_list' %}">Shop</a>
             {% if user.is_authenticated %}
                 <a href="{% url 'shop:my_orders' %}">Orders</a>
+                <a href="{% url 'shop:my_payments' %}">Payments</a>
                 <a href="{% url 'shop:profile' %}">Profile</a>
                 <form method="post" action="{% url 'shop:logout' %}" class="nav-logout">
                     {% csrf_token %}
@@ -68,12 +69,13 @@
         <div>
             <h4>Account</h4>
             <a href="{% url 'shop:my_orders' %}">My orders</a>
+            <a href="{% url 'shop:my_payments' %}">Payment history</a>
             <a href="{% url 'shop:profile' %}">Profile</a>
         </div>
         <div>
             <h4>Contact</h4>
             <p>hello@e-haha.com</p>
-            <p>+250 700 000 000</p>
+            <p>+250 782742114</p>
         </div>
     </div>
     <div class="footer-bottom">{% now "Y" %} e_haha. All rights reserved.</div>

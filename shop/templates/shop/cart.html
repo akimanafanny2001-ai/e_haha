@@ -16,6 +16,11 @@
             <div>
               <a href="{{ it.product.get_absolute_url }}" style="font-weight:700">{{ it.product.name }}</a>
               <div style="color:var(--muted);font-size:13px">RWF{{ it.product.price }} / {{ it.product.unit }}</div>
+              {% if it.product.stock_status == 'low_stock' %}
+                <div class="stock-alert stock-alert-low" role="status">Low stock: only {{ it.product.stock }} {{ it.product.unit }} left</div>
+              {% else %}
+                <div class="stock-availability">Available stock: {{ it.product.stock }} {{ it.product.unit }}</div>
+              {% endif %}
             </div>
             <form method="post" action="{% url 'shop:update_cart' it.product.id %}">
               {% csrf_token %}

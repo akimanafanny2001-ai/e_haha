@@ -5,6 +5,16 @@
   <h1 style="font-size:36px;font-weight:800;margin:16px 0">Thank you for your order!</h1>
   <p style="color:var(--muted);margin-bottom:8px">Order <b>#{{ order.id }}</b> has been placed.</p>
   <p style="color:var(--muted)">Total: <b>RWF{{ order.total_price }}</b></p>
+  {% if payment %}
+    <p style="color:var(--muted)">Payment method: <b>{{ payment.get_method_display }}</b> |
+      Status: <b>{{ payment.get_status_display }}</b></p>
+    {% if payment.status == 'pending' or payment.status == 'processing' or payment.status == 'pending_verification' %}
+      <a href="{% url 'shop:payment_status' payment.reference %}" class="btn btn-outline" style="margin-top:16px">Check payment status</a>
+    {% endif %}
+    {% if payment.status == 'paid' %}
+      <a href="{% url 'shop:payment_receipt' payment.reference %}" class="btn btn-outline" style="margin-top:16px">View payment receipt</a>
+    {% endif %}
+  {% endif %}
   <div style="margin-top:24px;display:flex;gap:12px;justify-content:center">
     <a href="{% url 'shop:my_orders' %}" class="btn btn-primary">View my orders</a>
     <a href="{% url 'shop:product_list' %}" class="btn btn-outline">Continue shopping</a>

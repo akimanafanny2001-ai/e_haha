@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}My payments - e_haha{% endblock %}
+{% block content %}
+<div class="container" style="padding:48px 20px;max-width:900px">
+  <h1 style="font-size:30px;font-weight:800;margin-bottom:24px">Payment history</h1>
+  {% for payment in payments %}
+    <article class="order-card">
+      <div class="order-head">
+        <div>
+          <b>Order #{{ payment.order_id }}</b>
+          <div style="color:var(--muted);font-size:13px">{{ payment.created_at|date:"M d, Y | H:i" }}</div>
+        </div>
+        <span class="status status-{{ payment.status }}">{{ payment.get_status_display }}</span>
+      </div>
+      <p><b>Method:</b> {{ payment.get_method_display }}</p>
+      <p><b>Amount:</b> RWF{{ payment.amount }}</p>
+      <p><b>Reference:</b> {{ payment.reference }}</p>
+      {% if payment.provider_transaction_id %}<p><b>Provider transaction:</b> {{ payment.provider_transaction_id }}</p>{% endif %}
+      {% if payment.bank_transfer_reference %}<p><b>Bank transfer reference:</b> {{ payment.bank_transfer_reference }}</p>{% endif %}
+      <div style="margin-top:12px">
+        <a href="{% url 'shop:order_detail' payment.order_id %}" class="btn btn-outline" style="padding:8px 16px">View order</a>
+        {% if payment.status == 'pending' or payment.status == 'processing' or payment.status == 'pending_verification' %}
+          <a href="{% url 'shop:payment_status' payment.reference %}" class="btn btn-outline" style="padding:8px 16px">Payment details</a>
+        {% elif payment.status == 'paid' %}
+          <a href="{% url 'shop:payment_receipt' payment.reference %}" class="btn btn-primary" style="padding:8px 16px">View receipt</a>
+        {% elif payment.status == 'failed' %}
+          <form method="post" action="{% url 'shop:retry_failed_payment' payment.reference %}" style="display:inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline" style="padding:8px 16px">Retry this order</button>
+          </form>
+        {% endif %}
+      </div>
+      <h3 style="margin:18px 0 8px">Status history</h3>
+      {% for entry in payment.status_history.all %}
+        <p style="color:var(--muted);font-size:14px">{{ entry.created_at|date:"M d, Y | H:i" }} — {{ entry.get_new_status_display }}{% if entry.note %}: {{ entry.note }}{% endif %}</p>
+      {% empty %}
+        <p style="color:var(--muted)">No status history is available.</p>
+      {% endfor %}
+    </article>
+  {% empty %}
+    <div class="empty"><h3>No payments yet</h3><p>Payment history will appear here after you place an order.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

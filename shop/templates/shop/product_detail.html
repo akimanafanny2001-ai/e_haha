@@ -12,7 +12,14 @@
     <div class="pd-price">RWF{{ product.price }} <small style="font-size:16px;color:var(--muted);font-weight:500">/ {{ product.unit }}</small></div>
     <p class="pd-desc">{{ product.description }}</p>
 
-    {% if product.stock > 0 %}
+    {% if product.stock_status == 'out_of_stock' %}
+      <p class="stock-alert stock-alert-out" role="status">Out of stock</p>
+    {% else %}
+      {% if product.stock_status == 'low_stock' %}
+        <p class="stock-alert stock-alert-low" role="status">Low stock: only {{ product.stock }} {{ product.unit }} left</p>
+      {% else %}
+        <p class="stock-availability">Available stock: {{ product.stock }} {{ product.unit }}</p>
+      {% endif %}
       <form method="post" action="{% url 'shop:add_to_cart' product.id %}">
         {% csrf_token %}
         <div class="qty">
@@ -22,9 +29,6 @@
         </div>
         <button class="btn btn-primary">Add to cart</button>
       </form>
-      <p style="font-size:13px;color:var(--muted);margin-top:10px">In stock: {{ product.stock }} {{ product.unit }}</p>
-    {% else %}
-      <p style="color:var(--danger);font-weight:700">Out of stock</p>
     {% endif %}
   </div>
 </div>

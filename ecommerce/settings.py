@@ -1,13 +1,29 @@
 from pathlib import Path
 import os
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-insecure-e_haha-secret-key-change-in-production-2024'
+DEBUG = os.environ.get('DJANGO_DEBUG', 'true').lower() == 'true'
 
-DEBUG = True
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('DJANGO_SECRET_KEY must be configured when DEBUG is false.')
+    SECRET_KEY = 'django-insecure-e_haha-local-development-only'
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '*' if DEBUG else '').split(',')
+    if host.strip()
+]
+if not DEBUG and not ALLOWED_HOSTS:
+    raise ImproperlyConfigured('DJANGO_ALLOWED_HOSTS must be configured when DEBUG is false.')
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origin.strip()
+]
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -80,7 +96,41 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_SSL_REDIRECT = not DEBUG
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+if not DEBUG:
+    SECURE_HSTS_SECONDS = 31536000
+
 # Auth redirects
 LOGIN_URL = 'shop:login'
 LOGIN_REDIRECT_URL = 'shop:home'
 LOGOUT_REDIRECT_URL = 'shop:home'
+
+# Payment gateways default to sandbox. Live transactions require an explicit opt-in.
+PAYMENT_MODE = os.environ.get('PAYMENT_MODE', 'demo' if DEBUG else 'sandbox')
+PAYMENT_LIVE_ENABLED = os.environ.get('PAYMENT_LIVE_ENABLED', '').lower() == 'true'
+
+MTN_MOMO_BASE_URL = os.environ.get(
+    'MTN_MOMO_BASE_URL',
+    'https://sandbox.momodeveloper.mtn.com' if PAYMENT_MODE == 'sandbox' else '',
+)
+MTN_MOMO_TARGET_ENVIRONMENT = os.environ.get(
+    'MTN_MOMO_TARGET_ENVIRONMENT',
+    'sandbox' if PAYMENT_MODE == 'sandbox' else '',
+)
+MTN_MOMO_SUBSCRIPTION_KEY = os.environ.get('MTN_MOMO_SUBSCRIPTION_KEY', '')
+MTN_MOMO_API_USER = os.environ.get('MTN_MOMO_API_USER', '')
+MTN_MOMO_API_KEY = os.environ.get('MTN_MOMO_API_KEY', '')
+
+AIRTEL_MONEY_BASE_URL = os.environ.get(
+    'AIRTEL_MONEY_BASE_URL',
+    'https://openapiuat.airtel.africa' if PAYMENT_MODE == 'sandbox' else '',
+)
+AIRTEL_MONEY_CLIENT_ID = os.environ.get('AIRTEL_MONEY_CLIENT_ID', '')
+AIRTEL_MONEY_CLIENT_SECRET = os.environ.get('AIRTEL_MONEY_CLIENT_SECRET', '')
+PAYMENT_WEBHOOK_SECRET = os.environ.get('PAYMENT_WEBHOOK_SECRET', '')
+PAYMENT_DEMO_RESULT = os.environ.get('PAYMENT_DEMO_RESULT', 'processing').lower()

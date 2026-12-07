@@ -13,6 +13,9 @@
         <span class="status status-{{ o.status }}">{{ o.status }}</span>
       </div>
       <div style="color:var(--muted);font-size:14px;margin-bottom:12px">{{ o.items.count }} item{{ o.items.count|pluralize }} | RWF{{ o.total_price }}</div>
+      {% if o.payment %}
+        <div style="color:var(--muted);font-size:14px;margin-bottom:12px">{{ o.payment.get_method_display }} · {{ o.payment.get_status_display }}</div>
+      {% endif %}
       <a href="{% url 'shop:order_detail' o.id %}" class="btn btn-outline" style="padding:8px 16px">View details</a>
     </div>
   {% empty %}
