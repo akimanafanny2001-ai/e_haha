@@ -24,6 +24,7 @@ class CategoryAdmin(admin.ModelAdmin):
 class ProductAdmin(admin.ModelAdmin):
     list_display = [
         'name',
+        'image_preview',
         'category',
         'price',
         'unit',
@@ -34,8 +35,19 @@ class ProductAdmin(admin.ModelAdmin):
     ]
     list_filter = ['is_available', 'is_featured', 'category']
     list_editable = ['price', 'stock', 'is_available', 'is_featured']
+    readonly_fields = ['image_preview']
     prepopulated_fields = {'slug': ('name',)}
     search_fields = ['name', 'description']
+
+    @admin.display(description='Product photo')
+    def image_preview(self, product):
+        if not product or not product.image:
+            return 'No photo uploaded'
+        return format_html(
+            '<img src="{}" alt="{}" style="max-width:80px;max-height:60px;object-fit:contain">',
+            product.image.url,
+            product.name,
+        )
 
     @admin.display(description='Stock alert', ordering='stock')
     def stock_alert(self, product):

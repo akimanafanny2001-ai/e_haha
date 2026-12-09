@@ -165,6 +165,21 @@ class ShopTests(TestCase):
                 self.assertTrue(product.image.storage.exists(product.image.name))
                 self.assertTrue(product.image.name.startswith('products/'))
 
+                admin_list_response = self.client.get(reverse('admin:shop_product_changelist'))
+                self.assertContains(
+                    admin_list_response,
+                    f'<img src="{product.image.url}" alt="Admin Apples"',
+                    html=False,
+                )
+                admin_change_response = self.client.get(
+                    reverse('admin:shop_product_change', args=[product.id]),
+                )
+                self.assertContains(
+                    admin_change_response,
+                    f'<img src="{product.image.url}" alt="Admin Apples"',
+                    html=False,
+                )
+
                 home_response = self.client.get(reverse('shop:home'))
                 self.assertContains(
                     home_response,
