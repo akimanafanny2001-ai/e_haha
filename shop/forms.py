@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from django.core.validators import RegexValidator
 from .payments import (
     is_payment_demo_mode,
     is_payment_method_configured,
@@ -9,11 +10,39 @@ from .payments import (
 from .models import CustomerProfile, Order, StorePaymentSettings
 
 
+PHONE_VALIDATOR = RegexValidator(
+    regex=r'^\+?[0-9]{9,15}$',
+    message='Enter a phone number with 9 to 15 digits, optionally starting with +.',
+)
+
+
+class PhoneNumberInput(forms.TextInput):
+    input_type = 'tel'
+
+
+PHONE_WIDGET = PhoneNumberInput(attrs={
+    'inputmode': 'numeric',
+    'pattern': r'\+?[0-9]{9,15}',
+    'maxlength': '16',
+    'autocomplete': 'tel',
+    'oninput': "this.value=this.value.replace(/[^0-9+]/g,'').replace(/(?!^)\\+/g,'')",
+})
+
+
 class RegisterForm(UserCreationForm):
     email = forms.EmailField(required=True)
     first_name = forms.CharField(max_length=50)
     last_name = forms.CharField(max_length=50)
-    phone = forms.CharField(max_length=20, required=True)
+    phone = forms.CharField(
+        max_length=16,
+        required=True,
+        validators=[PHONE_VALIDATOR],
+        widget=PHONE_WIDGET,
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['username'].help_text = ''
 
     class Meta:
         model = User
@@ -47,7 +76,12 @@ class LoginForm(forms.Form):
 class CheckoutForm(forms.Form):
     full_name = forms.CharField(max_length=200, label='Full name')
     email = forms.EmailField(label='Email address')
-    phone = forms.CharField(max_length=20, label='Phone number')
+    phone = forms.CharField(
+        max_length=16,
+        label='Phone number',
+        validators=[PHONE_VALIDATOR],
+        widget=PHONE_WIDGET,
+    )
     district = forms.CharField(max_length=100)
     sector = forms.CharField(max_length=100)
     cell = forms.CharField(max_length=100)
@@ -87,9 +121,13 @@ class PaymentMethodForm(forms.Form):
     )
     mobile_number = forms.CharField(
         required=False,
-        max_length=20,
+        max_length=16,
         label='Mobile-money phone number',
-        widget=forms.TextInput(attrs={'placeholder': '0781234567', 'autocomplete': 'tel'}),
+        validators=[PHONE_VALIDATOR],
+        widget=PhoneNumberInput(attrs={
+            **PHONE_WIDGET.attrs,
+            'placeholder': '0781234567',
+        }),
     )
     bank_transfer_reference = forms.CharField(
         required=False,
@@ -131,7 +169,11 @@ class PaymentMethodForm(forms.Form):
     def clean(self):
         cleaned_data = super().clean()
         method = cleaned_data.get('method')
-        if method in ('mtn_momo', 'airtel_money') and not cleaned_data.get('mobile_number'):
+        if (
+            method in ('mtn_momo', 'airtel_money')
+            and not cleaned_data.get('mobile_number')
+            and 'mobile_number' not in self.errors
+        ):
             self.add_error('mobile_number', 'Enter the phone number for this mobile-money account.')
         if method == 'bank_transfer' and not cleaned_data.get('bank_transfer_reference'):
             self.add_error(
@@ -145,6 +187,12 @@ class ProfileForm(forms.ModelForm):
     first_name = forms.CharField(max_length=150, label='First name')
     last_name = forms.CharField(max_length=150, label='Last name')
     email = forms.EmailField(label='Email address')
+    phone = forms.CharField(
+        max_length=16,
+        required=False,
+        validators=[PHONE_VALIDATOR],
+        widget=PHONE_WIDGET,
+    )
 
     class Meta:
         model = CustomerProfile

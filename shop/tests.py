@@ -9,6 +9,7 @@ from unittest.mock import patch
 from PIL import Image
 from django.contrib import admin
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
@@ -25,6 +26,7 @@ from .models import (
     StorePaymentSettings,
 )
 from .admin import PaymentAdmin
+from .forms import CheckoutForm, PaymentMethodForm, ProfileForm, RegisterForm
 from .payments import (
     PaymentProviderUnavailable,
     get_mobile_payment_status,
@@ -55,6 +57,36 @@ class ShopTests(TestCase):
         response = self.client.get(self.product.get_absolute_url())
         self.assertContains(response, 'Fresh Apples')
         self.assertContains(response, '<div class="ph"></div>', html=True)
+
+    def test_guest_navigation_and_auth_pages_link_signup_and_login(self):
+        home = self.client.get(reverse('shop:home'))
+        self.assertContains(home, 'Sign up')
+        self.assertNotContains(home, '>Login</a>')
+
+        signup = self.client.get(reverse('shop:register'))
+        self.assertContains(signup, 'Already registered?')
+        self.assertContains(signup, reverse('shop:login'))
+
+        login = self.client.get(reverse('shop:login'))
+        self.assertContains(login, 'No account yet?')
+        self.assertContains(login, reverse('shop:register'))
+
+    def test_phone_fields_block_letters_and_accept_numeric_phone_formats(self):
+        phone_fields = (
+            RegisterForm().fields['phone'],
+            CheckoutForm().fields['phone'],
+            PaymentMethodForm().fields['mobile_number'],
+            ProfileForm().fields['phone'],
+        )
+        for field in phone_fields:
+            with self.subTest(field=field.label):
+                self.assertEqual(field.clean('0781234567'), '0781234567')
+                self.assertEqual(field.clean('+250781234567'), '+250781234567')
+                with self.assertRaises(ValidationError):
+                    field.clean('078ABC1234')
+                self.assertEqual(field.widget.input_type, 'tel')
+                self.assertEqual(field.widget.attrs['inputmode'], 'numeric')
+                self.assertIn('oninput', field.widget.attrs)
 
     def test_home_uses_fallback_when_no_uploaded_images_exist(self):
         response = self.client.get(reverse('shop:home'))
@@ -677,7 +709,7 @@ class ShopTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Order.objects.filter(user=user).exists())
-        self.assertContains(response, 'Enter a valid Rwanda mobile number')
+        self.assertContains(response, 'Enter a phone number with 9 to 15 digits')
 
     def test_new_customer_must_complete_delivery_details(self):
         user = User.objects.create_user(
@@ -728,6 +760,10 @@ class ShopTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_registration_saves_names_and_profile(self):
+        registration_page = self.client.get(reverse('shop:register'))
+        self.assertNotContains(registration_page, '150 characters or fewer')
+        self.assertNotContains(registration_page, 'Letters, digits and @/./+/-/_ only')
+
         response = self.client.post(reverse('shop:register'), {
             'username': 'newcustomer',
             'first_name': 'New',
