@@ -60,7 +60,11 @@ class ShopTests(TestCase):
 
     def test_guest_navigation_and_auth_pages_link_signup_and_login(self):
         home = self.client.get(reverse('shop:home'))
-        self.assertContains(home, 'Sign up')
+        self.assertContains(
+            home,
+            f'<a href="{reverse("shop:login")}" class="btn-nav">Sign up</a>',
+            html=True,
+        )
         self.assertNotContains(home, '>Login</a>')
 
         signup = self.client.get(reverse('shop:register'))
@@ -68,7 +72,8 @@ class ShopTests(TestCase):
         self.assertContains(signup, reverse('shop:login'))
 
         login = self.client.get(reverse('shop:login'))
-        self.assertContains(login, 'No account yet?')
+        self.assertContains(login, "Don't have an account?")
+        self.assertContains(login, 'Create account')
         self.assertContains(login, reverse('shop:register'))
 
     def test_phone_fields_block_letters_and_accept_numeric_phone_formats(self):

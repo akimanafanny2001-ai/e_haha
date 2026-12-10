@@ -34,7 +34,7 @@
                     <button type="submit">Logout</button>
                 </form>
             {% else %}
-                <a href="{% url 'shop:register' %}" class="btn-nav">Sign up</a>
+                <a href="{% url 'shop:login' %}" class="btn-nav">Sign up</a>
             {% endif %}
             <a href="{% url 'shop:cart' %}" class="cart-link">
                 Cart <span class="cart-count">{{ cart_item_count }}</span>
